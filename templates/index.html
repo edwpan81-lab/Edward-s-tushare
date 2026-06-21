@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>股票数据 Web UI - 基于 tushare</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">📈</span>
+      <h1>股票数据查询平台</h1>
+      <span class="subtitle">基于 tushare</span>
+    </div>
+    <div class="token-box">
+      <label>tushare Pro Token：</label>
+      <input type="password" id="tokenInput" placeholder="可留空（仅使用旧版免费接口）" />
+      <button id="tokenBtn">设置</button>
+      <span id="tokenStatus" class="status"></span>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="kline">K线图</button>
+    <button class="tab" data-tab="realtime">实时行情</button>
+    <button class="tab" data-tab="index">大盘指数</button>
+    <button class="tab" data-tab="today">今日行情一览</button>
+    <button class="tab" data-tab="stocklist">股票列表</button>
+    <button class="tab" data-tab="classified">行业/概念分类</button>
+    <button class="tab" data-tab="news">财经新闻</button>
+  </nav>
+
+  <main class="content">
+
+    <!-- ===== K 线图 ===== -->
+    <section class="panel active" id="tab-kline">
+      <div class="panel-head">
+        <h2>K线历史行情</h2>
+        <p class="hint">无需 token，免费接口。输入股票代码（如 600000、000001、002594）选择周期与复权方式。</p>
+      </div>
+      <div class="query-row">
+        <input type="text" id="klineCode" placeholder="股票代码, 例如 600000" value="600000">
+        <input type="date" id="klineStart" />
+        <input type="date" id="klineEnd" />
+        <select id="klineKtype">
+          <option value="D">日线</option>
+          <option value="W">周线</option>
+          <option value="M">月线</option>
+          <option value="5">5分钟</option>
+          <option value="15">15分钟</option>
+          <option value="30">30分钟</option>
+          <option value="60">60分钟</option>
+        </select>
+        <select id="klineAutype">
+          <option value="qfq">前复权</option>
+          <option value="hfq">后复权</option>
+          <option value="">不复权</option>
+        </select>
+        <button id="klineBtn" class="primary">查询 K 线</button>
+        <span id="klineStatus" class="status"></span>
+      </div>
+      <div id="klineChart" class="chart-box"></div>
+      <div class="table-wrap">
+        <h3>历史数据</h3>
+        <div id="klineTable" class="table-box"></div>
+      </div>
+    </section>
+
+    <!-- ===== 实时行情 ===== -->
+    <section class="panel" id="tab-realtime">
+      <div class="panel-head">
+        <h2>实时行情快照</h2>
+        <p class="hint">输入多个股票代码（逗号或空格分隔）查看实时五档盘口等信息。</p>
+      </div>
+      <div class="query-row">
+        <input type="text" id="rtCodes" placeholder="600000, 000001, 002594" value="600000,000001,002594" style="width:50%">
+        <button id="rtBtn" class="primary">查询实时行情</button>
+        <button id="rtRefreshBtn">🔄 自动刷新 3 秒</button>
+        <span id="rtStatus" class="status"></span>
+      </div>
+      <div id="rtTable" class="table-box"></div>
+    </section>
+
+    <!-- ===== 大盘指数 ===== -->
+    <section class="panel" id="tab-index">
+      <div class="panel-head">
+        <h2>大盘指数行情</h2>
+        <p class="hint">上证指数、深证成指、创业板指等主要指数的实时数据。</p>
+      </div>
+      <div class="query-row">
+        <button id="idxBtn" class="primary">刷新大盘指数</button>
+        <span id="idxStatus" class="status"></span>
+      </div>
+      <div class="cards" id="idxCards"></div>
+      <div id="idxTable" class="table-box"></div>
+    </section>
+
+    <!-- ===== 今日行情一览 ===== -->
+    <section class="panel" id="tab-today">
+      <div class="panel-head">
+        <h2>最近交易日全量行情</h2>
+        <p class="hint">可能拉取较慢，请耐心等待。</p>
+      </div>
+      <div class="query-row">
+        <button id="todayBtn" class="primary">获取今日行情</button>
+        <input type="text" id="todayFilter" placeholder="在结果中按代码/名称筛选..." />
+        <span id="todayStatus" class="status"></span>
+      </div>
+      <div id="todayTable" class="table-box"></div>
+    </section>
+
+    <!-- ===== 股票列表 ===== -->
+    <section class="panel" id="tab-stocklist">
+      <div class="panel-head">
+        <h2>股票列表（基础信息）</h2>
+        <p class="hint">代码、名称、行业、地区、市盈率、市净率等基础信息。</p>
+      </div>
+      <div class="query-row">
+        <button id="slBtn" class="primary">加载股票列表</button>
+        <input type="text" id="slFilter" placeholder="搜索代码/名称..." />
+        <span id="slStatus" class="status"></span>
+      </div>
+      <div id="slTable" class="table-box"></div>
+    </section>
+
+    <!-- ===== 分类 ===== -->
+    <section class="panel" id="tab-classified">
+      <div class="panel-head">
+        <h2>行业 / 概念分类</h2>
+        <p class="hint">按行业或概念分组查看所属股票。</p>
+      </div>
+      <div class="query-row">
+        <button id="cBtnInd" class="primary">行业分类</button>
+        <button id="cBtnCon">概念分类</button>
+        <input type="text" id="cFilter" placeholder="筛选分类名称..." />
+        <span id="cStatus" class="status"></span>
+      </div>
+      <div id="cTable" class="table-box"></div>
+    </section>
+
+    <!-- ===== 新闻 ===== -->
+    <section class="panel" id="tab-news">
+      <div class="panel-head">
+        <h2>最新财经新闻</h2>
+      </div>
+      <div class="query-row">
+        <button id="newsBtn" class="primary">刷新新闻</button>
+        <span id="newsStatus" class="status"></span>
+      </div>
+      <div id="newsList" class="news-list"></div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <p>© 2025 股票数据查询 Demo · 数据来源: tushare (https://tushare.pro)</p>
+  </footer>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
